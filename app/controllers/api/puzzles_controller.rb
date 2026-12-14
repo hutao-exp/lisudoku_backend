@@ -149,12 +149,12 @@ class Api::PuzzlesController < ApplicationController
     end
 
     solved_puzzle_ids = UserSolution.cached_puzzle_ids.to_set
-    serialized_puzzles = puzzles.map do |puzzle|
+    serialized_puzzles = puzzles.includes(:source_collection).map do |puzzle|
       PuzzleSerializer.new(
         puzzle,
         {
           solved_puzzle_ids: solved_puzzle_ids,
-          include_source_collection: params[:id].present?,
+          include_source_collection: true,
         }
       ).as_json
     end
