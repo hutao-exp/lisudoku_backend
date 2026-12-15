@@ -84,25 +84,13 @@ class Api::PuzzlesController < ApplicationController
         Honeybadger.notify(error_class: 'Too many actions!')
       end
 
-      # Use -1 because ties are considered worse
-      stats_query = @puzzle.user_solutions.select(
-        "PERCENTILE_DISC(0.5) WITHIN GROUP(ORDER BY solve_time) as median,
-        COUNT(*) as cnt,
-        percent_rank(#{solve_time.to_i - 1}) WITHIN GROUP(ORDER BY solve_time DESC) as rank"
-      )[0]
+      user_solution = @puzzle.user_solutions.create!(steps: actions, solve_time: solve_time)
 
       stats = {
-        median: stats_query.median,
-        count: stats_query.cnt + 1,
-        rank: (stats_query.rank * 100).round,
+        count: @puzzle.user_solutions.count,
+        rank: @puzzle.user_solutions.where(solve_time: ...solve_time.to_i + 1).count, # ties are considered worse
+        best_time: @puzzle.user_solutions.order(:solve_time).first.solve_time,
       }
-
-      if stats[:count] == 1
-        stats[:rank] = 100
-        stats[:median] = solve_time
-      end
-
-      user_solution = @puzzle.user_solutions.create!(steps: actions, solve_time: solve_time)
     else
       # This point should not be reached because we check if the solution is correct locally
       Honeybadger.notify(
