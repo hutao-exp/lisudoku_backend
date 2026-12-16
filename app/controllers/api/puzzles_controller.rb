@@ -159,14 +159,8 @@ class Api::PuzzlesController < ApplicationController
     puzzle_ids_blacklist = params.fetch(:id_blacklist, []).to_set
     unsolved_puzzles = Puzzle.cached_all.reject{|p| puzzle_ids_blacklist.include?(p.public_id)}
 
-    puzzles = unsolved_puzzles.group_by{|p| [p.variant, p.difficulty]}.flat_map do |group, group_puzzles|
-      variant, difficulty = group
-      count = if variant == Puzzle.variants[:classic]
-        difficulty == Puzzle.difficulties[:easy9x9] ? 30 : 7
-      else
-        2
-      end
-      group_puzzles.sample(count)
+    puzzles = unsolved_puzzles.group_by{|p| [p.variant, p.difficulty]}.flat_map do |_group, group_puzzles|
+      group_puzzles.sample(1)
     end
 
     serialized_puzzles = puzzles.map do |puzzle|
