@@ -7,7 +7,7 @@
 # - source_collection_id: its main collection (which is display on the puzzle page)
 # - author: string for now
 class Puzzle < ApplicationRecord
-  before_validation :set_public_id, :ensure_default_regions
+  before_validation :set_public_id, :ensure_no_default_constraints
   after_save :update_collection_memberships
 
   belongs_to :source_collection, class_name: 'PuzzleCollection', optional: true
@@ -61,7 +61,7 @@ class Puzzle < ApplicationRecord
 
   def initial_grid_string
     grid = '0' * (self.grid_size * self.grid_size)
-    self.constraints['fixed_numbers'].each do |fixed_number|
+    self.constraints&.dig('fixed_numbers')&.each do |fixed_number|
       row = fixed_number.dig('position', 'row')
       col = fixed_number.dig('position', 'col')
       index = row * self.grid_size + col
@@ -97,9 +97,7 @@ class Puzzle < ApplicationRecord
   end
 
   def check_constraints
-    %w[grid_size regions fixed_numbers].each do |key|
-      errors.add(:constraints, "does not contain #{key}") unless constraints.has_key?(key)
-    end
+    errors.add(:constraints, "does not contain grid_size") unless constraints.has_key?('grid_size')
     errors.add(:constraints, 'grid_size must be 4, 6, or 9') unless constraints['grid_size'].in?([ 4, 6, 9 ])
     # TODO: check that regions has good format and covers the whole grid
     # TODO: check that fixed_numbers are unique, do not break sudoku (or other) rules
@@ -127,9 +125,7 @@ class Puzzle < ApplicationRecord
     end
   end
 
-  def ensure_default_regions
-    return if constraints['regions'].present?
-
+  def default_regions
     grid_size = constraints['grid_size']
     region_height, region_width = compute_region_sizes(grid_size)
 
@@ -140,8 +136,8 @@ class Puzzle < ApplicationRecord
         region_height.times.each do |row_index|
           region_width.times.each do |col_index|
             region << {
-              row: region_row_index * region_height + row_index,
-              col: region_col_index * region_width + col_index,
+              'row' => region_row_index * region_height + row_index,
+              'col' => region_col_index * region_width + col_index,
             }
           end
         end
@@ -149,6 +145,18 @@ class Puzzle < ApplicationRecord
       end
     end
 
-    constraints['regions'] = regions
+    regions
+  end
+
+  def ensure_default_regions
+    constraints['regions'] = default_regions if constraints['regions'].blank?
+  end
+
+  def ensure_no_default_constraints
+    return unless constraints.is_a?(Hash)
+    if constraints['grid_size'].present? && constraints['regions'] == default_regions
+      constraints.delete('regions')
+    end
+    constraints.compact_blank!
   end
 end
