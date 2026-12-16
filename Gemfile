@@ -53,3 +53,5 @@ gem "mission_control-jobs", "~> 1.3"
 gem "propshaft", "~> 1.3"
 
 gem "solid_cable", "~> 4.1"
+
+gem "rack-timeout", "~> 0.7.0"
