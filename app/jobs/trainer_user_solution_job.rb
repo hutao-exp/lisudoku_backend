@@ -32,7 +32,7 @@ class TrainerUserSolutionJob < ApplicationJob
 
   def process_user_solution_with_technique(user_solution, technique)
     initial_grid_str = user_solution.puzzle.initial_grid_string
-    user_solution_steps_str = user_solution.steps.to_json
+    user_solution_steps_str = user_solution.steps.filter{|step| %w[digit delete].include?(step['type'])}.to_json
     command = "#{GENERATOR_PATH} #{initial_grid_str} #{technique} '#{user_solution_steps_str}'"
     puts "Running command with technique #{technique}"
     puts command
