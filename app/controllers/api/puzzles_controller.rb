@@ -102,7 +102,7 @@ class Api::PuzzlesController < ApplicationController
     render json: {
       correct: correct,
       stats: stats,
-      user_solution: user_solution.present? ? UserSolutionSerializer.new(user_solution).as_json : nil,
+      user_solution: user_solution.present? ? UserSolutionSerializer.new(user_solution, { include_steps: false }).as_json : nil,
     }
   end
 
