@@ -14,7 +14,7 @@ class GhostSolverJob < ApplicationJob
   private
 
   def replay_solution
-    all_solutions = UserSolution.cached_all
+    all_solutions = UserSolution.cached_tv_all
     user_solution = all_solutions.sample
 
     return 1000 if user_solution.blank?
@@ -40,14 +40,16 @@ class GhostSolverJob < ApplicationJob
     }
     broadcast_update(tv_puzzle)
 
-    last_time = 0
+    prev_time = 0
+    prev_broadcast_time = nil
     user_solution.steps.each do |step|
-      crt_time = step['time']
-      delay_time = (crt_time - last_time).clamp(0.5, 10)
-      last_time = crt_time
-      sleep delay_time
+      type, cells, value, crt_time = step.values_at('type', 'cells', 'value', 'time')
 
-      type, cells, value = step.values_at('type', 'cells', 'value')
+      max_time = %w[corner_mark center_mark].include?(type) ? 2 : 7
+      delay_time = [crt_time - prev_time, max_time].min
+      prev_time = crt_time
+
+      sleep delay_time if delay_time > 0
 
       # smooth transition from previous data
       if cells.blank?
@@ -79,7 +81,11 @@ class GhostSolverJob < ApplicationJob
       end
 
       tv_puzzle[:selected_cells] = cells
-      broadcast_update(tv_puzzle)
+
+      if prev_broadcast_time.nil? || crt_time - prev_broadcast_time >= 1
+        broadcast_update(tv_puzzle)
+        prev_broadcast_time = crt_time
+      end
     end
 
     tv_puzzle[:solved] = true
