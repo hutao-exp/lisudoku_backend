@@ -49,7 +49,7 @@ class Api::PuzzlesController < ApplicationController
       return
     end
 
-    render json: PuzzleSerializer.new(puzzle).as_json
+    render json: PuzzleSerializer.new(puzzle, { include_source_collection: true }).as_json
   end
 
   def show
