@@ -16,7 +16,6 @@ class Puzzle < ApplicationRecord
   has_many :user_solutions, dependent: :destroy
   has_many :trainer_puzzles, dependent: :destroy
 
-  delegate :id, to: :source_collection, prefix: true, allow_nil: true
   delegate :name, to: :source_collection, prefix: true, allow_nil: true
 
   validates :difficulty, presence: true
