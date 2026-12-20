@@ -79,7 +79,7 @@ class Api::PuzzlesController < ApplicationController
 
       actions = params.permit(actions: [:type, :value, :time, cells: [:row, :col]]).to_h[:actions]
       solve_time = actions.last['time']
-      if actions.size > 5000
+      if actions.size > 600
         actions = nil
         Honeybadger.notify(error_class: 'Too many actions!')
       end
