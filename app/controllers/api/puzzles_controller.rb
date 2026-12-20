@@ -77,11 +77,14 @@ class Api::PuzzlesController < ApplicationController
       # )
       logger.info "User solved puzzle #{@puzzle.public_id} (#{@puzzle.variant}, #{@puzzle.difficulty})"
 
-      actions = params.permit(actions: [:type, :value, :time, cells: [:row, :col]]).to_h[:actions]
-      solve_time = actions.last['time']
-      if actions.size > 600
+      raw_actions = request.parameters['actions']
+      solve_time = raw_actions.last['time'] if raw_actions.is_a?(Array) && raw_actions.any?
+
+      if raw_actions.is_a?(Array) && raw_actions.size > 600
         actions = nil
         Honeybadger.notify(error_class: 'Too many actions!')
+      else
+        actions = params.permit(actions: [:type, :value, :time, cells: [:row, :col]]).to_h[:actions]
       end
 
       user_solution = @puzzle.user_solutions.create!(steps: actions, solve_time: solve_time)
